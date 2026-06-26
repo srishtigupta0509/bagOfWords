@@ -1,971 +1,1171 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Bag Builder: Pack the Text</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BoW Lab — Bag of Words Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
   <style>
-    :root{
-      --p900:#2E0A6E;--p800:#44179A;--p700:#5A23C0;
-      --p600:#7340D6;--p500:#8B5CF6;--p400:#A78BFA;
-      --p300:#C4B5FD;--p200:#DDD6FE;
-      --yellow:#F9C74F;--orange:#F4845F;
-      --green:#4ADE80;--teal:#2DD4BF;
-      --pink:#F472B6;--blue:#60A5FA;
-      --glass:rgba(255,255,255,.10);
-      --glassb:rgba(255,255,255,.22);
+    :root {
+      /* ── Core palette: vivid mid-purple bg, dark text for readability ── */
+      --bg: #6b5b9e;
+      --bg-top: #7b6ec8;
+      --bg-bot: #5a4a90;
+      /* dark text palette */
+      --text:       #1e1240;   /* near-black purple — headings, strong labels */
+      --text-sub:   #2d1f5e;   /* slightly lighter */
+      --text-muted: #4a3a7a;   /* body copy, descriptions */
+      --text-dim:   #7060a8;   /* placeholders, hints */
+      /* cards: white-tinted so dark text reads well */
+      --card-bg:    rgba(255,255,255,0.82);
+      --card-border: rgba(255,255,255,0.60);
+      /* surfaces inside cards */
+      --input-bg:   rgba(255,255,255,0.55);
+      --input-border: rgba(107,91,158,0.35);
+      --chip-bg:    rgba(107,91,158,0.12);
+      --chip-border: rgba(107,91,158,0.3);
+      /* accent for eyebrows, icons */
+      --accent:     #5b42a0;
+      --accent-bright: #3d2b7a;
+      --glow: rgba(107,91,158,0.3);
     }
-    *{margin:0;padding:0;box-sizing:border-box;}
-    html{scroll-behavior:smooth;}
-    body{
-      font-family:'Segoe UI',system-ui,sans-serif;
-      background:linear-gradient(160deg,#5C1FA8 0%,#7B44D0 38%,#6B35BC 68%,#4D1890 100%);
-      min-height:100vh;color:#fff;overflow-x:hidden;
-    }
-    .wrap{max-width:980px;margin:0 auto;padding:28px 16px 72px;}
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* ── header ── */
-    .hdr{
-      text-align:center;padding:34px 24px 28px;
-      background:var(--glass);border:1px solid var(--glassb);
-      border-radius:28px;margin-bottom:26px;backdrop-filter:blur(14px);
-    }
-    .hdr h1{font-size:clamp(1.8rem,5vw,2.9rem);font-weight:900;line-height:1.1;
-            text-shadow:0 3px 22px rgba(0,0,0,.35);margin-bottom:9px;}
-    .hdr h1 .gold{color:var(--yellow);}
-    .hdr p{font-size:1rem;color:var(--p200);max-width:580px;margin:0 auto;line-height:1.6;}
-
-    /* ── card ── */
-    .card{
-      background:var(--glass);border:1px solid var(--glassb);
-      border-radius:24px;padding:24px;
-      backdrop-filter:blur(12px);margin-bottom:22px;
+    html, body {
+      min-height: 100%;
     }
 
-    /* ── analogy ── */
-    .analogy{display:flex;gap:16px;align-items:flex-start;}
-    .a-icon{font-size:2.6rem;flex-shrink:0;line-height:1;}
-    .a-text h3{font-size:1rem;font-weight:800;color:var(--yellow);margin-bottom:5px;}
-    .a-text p{font-size:.9rem;color:var(--p200);line-height:1.65;}
-    .a-text em{color:#fff;font-style:normal;font-weight:600;}
-
-    /* ── tabs ── */
-    .tabs{display:flex;gap:6px;background:rgba(0,0,0,.22);
-          padding:6px;border-radius:14px;margin-bottom:20px;}
-    .tab{flex:1;padding:11px 16px;border:none;border-radius:10px;cursor:pointer;
-         font-size:.9rem;font-weight:700;transition:all .3s;
-         background:transparent;color:var(--p300);}
-    .tab.active{background:var(--yellow);color:var(--p900);
-                box-shadow:0 4px 18px rgba(249,199,79,.45);}
-
-    /* ── form ── */
-    .flabel{display:block;font-size:.76rem;font-weight:700;color:var(--p300);
-            text-transform:uppercase;letter-spacing:.7px;margin-bottom:7px;}
-    .txtin{
-      width:100%;padding:12px 15px;border-radius:11px;
-      border:2px solid rgba(255,255,255,.2);
-      background:rgba(255,255,255,.09);color:#fff;
-      font-size:.97rem;outline:none;transition:all .3s;margin-bottom:9px;
-    }
-    .txtin:focus{border-color:var(--yellow);background:rgba(255,255,255,.14);}
-    .txtin::placeholder{color:rgba(255,255,255,.35);}
-
-    /* ── chips ── */
-    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
-    .chip{padding:5px 12px;border:1px solid rgba(255,255,255,.22);border-radius:18px;
-          background:rgba(255,255,255,.08);color:var(--p200);font-size:.78rem;
-          cursor:pointer;transition:all .2s;white-space:nowrap;}
-    .chip:hover{background:rgba(255,255,255,.19);color:#fff;}
-
-    /* ── buttons ── */
-    .btn{
-      display:block;width:100%;padding:14px 18px;
-      background:linear-gradient(135deg,var(--yellow) 0%,#F4A820 100%);
-      border:none;border-radius:12px;color:var(--p900);
-      font-size:1.05rem;font-weight:900;cursor:pointer;transition:all .3s;
-      box-shadow:0 5px 20px rgba(249,199,79,.4);
-    }
-    .btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(249,199,79,.52);}
-    .btn:active{transform:none;}
-    .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
-    .btn-sec{
-      display:block;width:100%;padding:12px 18px;margin-top:13px;
-      background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);
-      border-radius:11px;color:#fff;font-size:.95rem;font-weight:700;
-      cursor:pointer;transition:all .3s;
-    }
-    .btn-sec:hover{background:rgba(255,255,255,.16);transform:translateY(-1px);}
-
-    /* ── step strip ── */
-    .step-strip{
-      display:flex;align-items:stretch;gap:0;
-      margin:20px 0 16px;border-radius:14px;overflow:hidden;
-      border:1px solid rgba(255,255,255,.12);
-    }
-    .step-item{
-      flex:1;display:flex;flex-direction:column;align-items:center;
-      padding:10px 6px 9px;background:rgba(255,255,255,.05);
-      border-right:1px solid rgba(255,255,255,.1);
-      transition:all .35s;
-      position:relative;
-    }
-    .step-item:last-child{border-right:none;}
-    .step-item.active{background:rgba(249,199,79,.18);}
-    .step-item.done{background:rgba(74,222,128,.12);}
-    .step-num{
-      width:22px;height:22px;border-radius:50%;
-      font-size:.7rem;font-weight:900;
-      display:flex;align-items:center;justify-content:center;
-      background:rgba(255,255,255,.15);color:var(--p300);
-      margin-bottom:5px;transition:all .35s;flex-shrink:0;
-    }
-    .step-item.active .step-num{background:var(--yellow);color:var(--p900);box-shadow:0 0 10px rgba(249,199,79,.6);}
-    .step-item.done  .step-num{background:var(--green);color:#1A4731;}
-    .step-title{font-size:.65rem;font-weight:700;color:var(--p300);text-align:center;line-height:1.3;text-transform:uppercase;letter-spacing:.4px;transition:color .35s;}
-    .step-item.active .step-title{color:var(--yellow);}
-    .step-item.done  .step-title{color:var(--green);}
-    .step-sub{font-size:.58rem;color:rgba(255,255,255,.35);text-align:center;margin-top:2px;display:none;}
-    .step-item.active .step-sub,.step-item.done .step-sub{display:block;}
-
-    /* ── status ── */
-    .status-txt{text-align:center;font-size:.9rem;color:var(--p200);font-style:italic;min-height:34px;padding:6px 0 10px;}
-
-    /* ── sentence echo ── */
-    .echo{text-align:center;font-size:.97rem;color:var(--p300);font-style:italic;margin-bottom:12px;min-height:22px;}
-
-    /* ── tiles stage ── */
-    .tile-stage{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;min-height:50px;margin-bottom:12px;}
-    .tile{padding:8px 16px;border-radius:9px;font-size:.94rem;font-weight:700;
-          user-select:none;animation:tileIn .32s ease-out both;}
-    @keyframes tileIn{from{opacity:0;transform:translateY(-18px) scale(.75);}to{opacity:1;transform:none;}}
-    .tc0{background:#F4845F;color:#fff;}
-    .tc1{background:#F9C74F;color:#3B0764;}
-    .tc2{background:#4ADE80;color:#1A4731;}
-    .tc3{background:#60A5FA;color:#1E3A5F;}
-    .tc4{background:#F472B6;color:#fff;}
-    .tc5{background:#2DD4BF;color:#134E48;}
-    .tc6{background:#A78BFA;color:#fff;}
-    .tc7{background:#FB923C;color:#fff;}
-    .tc8{background:#FBBF24;color:#3B0764;}
-    .tc9{background:#34D399;color:#1A4731;}
-
-    /* ── vocab row ── */
-    .vocab-row{
-      background:rgba(0,0,0,.22);border-radius:12px;
-      padding:12px 16px;margin-bottom:14px;display:none;
-    }
-    .vocab-row.show{display:block;animation:fadeUp .4s ease-out both;}
-    .vocab-row-label{font-size:.72rem;font-weight:800;color:var(--yellow);
-                     text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;}
-    .vocab-chips{display:flex;flex-wrap:wrap;gap:6px;}
-    .vtag{
-      padding:5px 12px;border-radius:18px;font-size:.82rem;font-weight:700;
-      border:2px solid transparent;
+    body {
+      font-family: 'DM Sans', sans-serif;
+      /* THE background — vivid mid-purple matching the attachment */
+      background-color: #6b5b9e;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 20% 0%,   #9080cc 0%, transparent 55%),
+        radial-gradient(ellipse 60% 60% at 80% 100%,  #4a3a80 0%, transparent 55%),
+        linear-gradient(160deg, #8070c4 0%, #6b5b9e 55%, #584890 100%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    /* ── bag ── */
-    .bag-wrap{display:flex;flex-direction:column;align-items:center;margin:4px 0 16px;}
-    .bag-cap{font-size:.74rem;font-weight:800;color:var(--yellow);text-transform:uppercase;letter-spacing:1.1px;margin-bottom:7px;}
-    .bag-svg{position:relative;width:160px;height:160px;}
-    .bag-svg.shake{animation:bShake .5s ease-in-out;}
-    .bag-svg.bounce{animation:bBounce .55s ease-in-out;}
-    @keyframes bShake{0%,100%{transform:rotate(0);}18%{transform:rotate(-6deg) scale(1.06);}36%{transform:rotate(6deg) scale(1.09);}54%{transform:rotate(-4deg) scale(1.06);}72%{transform:rotate(4deg);}}
-    @keyframes bBounce{0%,100%{transform:scale(1) translateY(0);}30%{transform:scale(1.1) translateY(-8px);}60%{transform:scale(.97) translateY(3px);}80%{transform:scale(1.03) translateY(-2px);}}
-    .bag-count{
-      position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
-      font-size:.8rem;font-weight:900;color:var(--p900);opacity:0;transition:opacity .4s;
-      background:var(--yellow);padding:2px 9px;border-radius:10px;
-      white-space:nowrap;pointer-events:none;
-    }
-    .bag-count.show{opacity:1;}
-
-    /* ── output panel ── */
-    .out-panel{display:none;margin-top:8px;}
-    .out-panel.show{display:block;animation:fadeUp .5s ease-out both;}
-    @keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
-    .out-title{font-size:.97rem;font-weight:800;color:var(--yellow);margin-bottom:11px;}
-    .order-note{
-      background:rgba(244,132,95,.18);border:1px solid rgba(244,132,95,.38);
-      border-radius:9px;padding:9px 13px;font-size:.84rem;color:#FFD5C8;margin-bottom:13px;
+    /* subtle dot grid overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
     }
 
-    /* ── count cards ── */
-    .cnt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:9px;margin-bottom:14px;}
-    .cnt-card{
-      background:rgba(255,255,255,.08);border-radius:12px;padding:12px 9px;
-      text-align:center;border-top:3px solid transparent;
-      animation:cardIn .38s ease-out both;transition:transform .2s,background .2s;
+    /* animated light blobs for depth — all lighter than base, never darker */
+    .bg, .bg-grid { display: none; }   /* legacy divs — unused now */
+
+    .orb {
+      position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+      filter: blur(90px); animation: orb-drift 22s ease-in-out infinite;
     }
-    .cnt-card:hover{background:rgba(255,255,255,.16);transform:translateY(-3px);}
-    @keyframes cardIn{from{opacity:0;transform:scale(.7) translateY(9px);}to{opacity:1;transform:none;}}
-    .cw{font-size:.92rem;font-weight:800;margin-bottom:6px;}
-    .cb-wrap{height:5px;background:rgba(255,255,255,.12);border-radius:3px;margin-bottom:6px;overflow:hidden;}
-    .cb{height:100%;border-radius:3px;width:0;transition:width .9s ease-out;}
-    .cn{font-size:1.4rem;font-weight:900;color:var(--yellow);}
-    .cl{font-size:.65rem;color:var(--p300);text-transform:uppercase;letter-spacing:.4px;}
-
-    /* ── vector block ── */
-    .vec-block{background:rgba(0,0,0,.28);border-radius:11px;padding:13px 15px;margin-bottom:14px;font-family:'Courier New',monospace;}
-    .vec-lbl{font-size:.72rem;color:var(--p300);text-transform:uppercase;letter-spacing:.9px;margin-bottom:5px;}
-    .vec-txt{font-size:.9rem;color:var(--green);line-height:1.7;word-break:break-word;}
-
-    /* ── nlp box ── */
-    .nlp{
-      background:linear-gradient(135deg,rgba(74,222,128,.1) 0%,rgba(45,212,191,.1) 100%);
-      border:1px solid rgba(74,222,128,.28);border-radius:15px;padding:16px 18px;margin-top:14px;
+    .orb-a { width: 600px; height: 600px; top: -160px; left: -120px;
+      background: radial-gradient(circle, rgba(180,165,255,0.28) 0%, transparent 65%);
+      animation-delay: 0s; }
+    .orb-b { width: 480px; height: 480px; bottom: -60px; right: -60px;
+      background: radial-gradient(circle, rgba(130,105,210,0.22) 0%, transparent 65%);
+      animation-delay: -9s; }
+    .orb-c { width: 300px; height: 300px; top: 38%; left: 58%;
+      background: radial-gradient(circle, rgba(200,188,255,0.18) 0%, transparent 65%);
+      animation-delay: -17s; }
+    @keyframes orb-drift {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33%      { transform: translate(35px,-25px) scale(1.06); }
+      66%      { transform: translate(-20px,30px) scale(0.95); }
     }
-    .nlp h4{font-size:.93rem;font-weight:800;color:var(--green);margin-bottom:8px;}
-    .nlp p{font-size:.86rem;color:var(--p200);line-height:1.7;}
-    .key-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
-    .ktag{padding:4px 10px;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.28);
-          border-radius:18px;font-size:.76rem;color:#86EFAC;}
 
-    hr.dv{border:none;border-top:1px solid rgba(255,255,255,.1);margin:18px 0;}
-
-    /* ── flying clone ── */
-    .fly{position:fixed;pointer-events:none;z-index:9999;
-         transition:left .52s cubic-bezier(.45,0,.9,.7),top .52s cubic-bezier(.45,0,.9,.7),
-                    opacity .52s ease-in,transform .52s ease-in;}
-
-    /* ══════════════════════════════════════
-       COMPARE MODE
-    ══════════════════════════════════════ */
-    .cmp-mode{display:none;}
-    .cmp-mode.show{display:block;}
-
-    /* corpus input */
-    .cmp-inputs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
-    @media(max-width:580px){.cmp-inputs{grid-template-columns:1fr;}}
-    .la{color:var(--pink)!important;}
-    .lb{color:var(--blue)!important;}
-
-    /* results */
-    .cmp-results{display:none;}
-    .cmp-results.show{display:block;animation:fadeUp .5s both;}
-
-    /* step panels */
-    .bow-step{
-      background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
-      border-radius:16px;padding:16px 18px;margin-bottom:14px;
+    /* ─── Layout shell ───────────────────────────────── */
+    .shell {
+      position: relative; z-index: 2;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
     }
-    .bow-step-hdr{
-      display:flex;align-items:center;gap:10px;margin-bottom:12px;
-    }
-    .bow-step-num{
-      width:28px;height:28px;border-radius:50%;flex-shrink:0;
-      display:flex;align-items:center;justify-content:center;
-      font-size:.78rem;font-weight:900;
-    }
-    .num-blue{background:var(--blue);color:#1E3A5F;}
-    .num-pink{background:var(--pink);color:#fff;}
-    .num-yellow{background:var(--yellow);color:var(--p900);}
-    .num-green{background:var(--green);color:#1A4731;}
-    .bow-step-title{font-size:.92rem;font-weight:800;color:#fff;}
-    .bow-step-sub{font-size:.78rem;color:var(--p300);margin-top:1px;}
 
-    /* processed sentences (Step 1) */
-    .proc-row{display:flex;flex-direction:column;gap:10px;}
-    .doc-row{display:flex;align-items:flex-start;gap:10px;}
-    .doc-label{
-      font-size:.72rem;font-weight:800;padding:4px 8px;border-radius:6px;
-      white-space:nowrap;flex-shrink:0;margin-top:3px;
+    /* ─── Header ─────────────────────────────────────── */
+    header {
+      position: sticky; top: 0; z-index: 200;
+      display: flex; align-items: center; gap: 24px;
+      padding: 0 36px; height: 64px;
+      background: rgba(255,255,255,0.30);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.45);
     }
-    .lbl-a{background:rgba(244,114,182,.25);color:var(--pink);}
-    .lbl-b{background:rgba(96,165,250,.25);color:var(--blue);}
-    .doc-tiles{display:flex;flex-wrap:wrap;gap:5px;}
-    .mini-tile{padding:5px 10px;border-radius:7px;font-size:.8rem;font-weight:700;}
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.25rem; font-weight: 800;
+      color: var(--text); white-space: nowrap;
+      display: flex; align-items: baseline; gap: 2px;
+    }
+    .logo em { color: var(--accent); font-style: normal; }
+    .logo sup {
+      font-size: 0.5rem; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--text-muted); font-family: 'JetBrains Mono', monospace;
+      margin-left: 6px; align-self: center;
+    }
+    .sep { width: 1px; height: 28px; background: rgba(107,91,158,0.3); flex-shrink: 0; }
 
-    /* vocab display (Step 2) */
-    .vocab-display{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;}
-    .vocab-word{
-      padding:6px 13px;border-radius:20px;font-size:.84rem;font-weight:700;
-      border:2px solid transparent;animation:cardIn .38s ease-out both;
+    /* Step nav */
+    .step-nav {
+      flex: 1; display: flex; align-items: center;
+      justify-content: center; gap: 0;
     }
-    .vocab-note{font-size:.78rem;color:var(--p300);margin-top:8px;font-style:italic;}
+    .sn-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 14px; cursor: pointer;
+      border-radius: 10px; transition: all 0.25s;
+    }
+    .sn-item:hover { background: var(--glass); }
+    .sn-dot {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1.5px solid rgba(107,91,158,0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem; color: var(--text-dim);
+      transition: all 0.3s; flex-shrink: 0;
+    }
+    .sn-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem; font-weight: 600;
+      color: var(--text-dim); transition: all 0.3s;
+      white-space: nowrap;
+    }
+    .sn-line {
+      width: 40px; height: 1px;
+      background: rgba(107,91,158,0.25);
+      flex-shrink: 0; transition: background 0.4s;
+    }
+    .sn-item.active .sn-dot {
+      border-color: var(--accent); color: var(--accent);
+      background: rgba(91,66,160,0.12);
+      box-shadow: 0 0 12px rgba(91,66,160,0.2);
+    }
+    .sn-item.active .sn-label { color: var(--text-sub); }
+    .sn-item.done .sn-dot {
+      background: var(--accent); border-color: var(--accent);
+      color: transparent; font-size: 0;
+    }
+    .sn-item.done .sn-dot::after { content: '✓'; font-size: 0.72rem; color: #fff; }
+    .sn-item.done .sn-label { color: var(--text-muted); }
 
-    /* vector table (Steps 3 & 4) */
-    .vec-table-wrap{overflow-x:auto;margin-top:4px;}
-    .vec-table{
-      border-collapse:collapse;width:100%;min-width:320px;
-      font-size:.82rem;
+    /* Toggles */
+    .hd-toggles { display: flex; gap: 8px; }
+    .pill {
+      display: flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 100px;
+      border: 1px solid rgba(107,91,158,0.35);
+      background: rgba(255,255,255,0.35);
+      cursor: pointer; user-select: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem; color: var(--text-muted);
+      transition: all 0.25s; white-space: nowrap;
     }
-    .vec-table th{
-      padding:7px 10px;font-size:.7rem;font-weight:800;
-      text-transform:uppercase;letter-spacing:.5px;
-      color:var(--p300);background:rgba(0,0,0,.2);
-      border-bottom:1px solid rgba(255,255,255,.12);white-space:nowrap;
+    .pill-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--text-dim); transition: all 0.25s;
     }
-    .vec-table th.wh{color:var(--yellow);}
-    .vec-table td{
-      padding:8px 10px;text-align:center;
-      border-bottom:1px solid rgba(255,255,255,.06);
-      font-weight:700;
+    .pill.on {
+      border-color: var(--accent);
+      color: var(--accent); background: rgba(91,66,160,0.15);
     }
-    .vec-table td.doc-cell{text-align:left;font-weight:800;}
-    .vec-table td.cnt-zero{color:rgba(255,255,255,.3);font-weight:400;}
-    .vec-table td.cnt-pos{color:var(--yellow);}
-    .vec-table tr:last-child td{border-bottom:none;}
-    .vec-table tr.row-a td{background:rgba(244,114,182,.06);}
-    .vec-table tr.row-b td{background:rgba(96,165,250,.06);}
+    .pill.on .pill-dot { background: var(--accent); box-shadow: 0 0 6px rgba(91,66,160,0.4); }
 
-    /* match indicator */
-    .match-row{
-      padding:3px 0;display:flex;justify-content:center;gap:4px;
-      font-size:.65rem;color:rgba(255,255,255,.35);margin-bottom:1px;
+    /* ─── Main ───────────────────────────────────────── */
+    main { flex: 1; padding: 36px; }
+
+    .panel { display: none; }
+    .panel.active {
+      display: block;
+      animation: panel-in 0.35s cubic-bezier(0.33,1,0.68,1);
     }
-    .m-dot{width:8px;height:8px;border-radius:50%;}
-
-    /* insight box */
-    .insight{
-      background:rgba(249,199,79,.11);border:1px solid rgba(249,199,79,.28);
-      border-radius:12px;padding:14px 16px;text-align:center;margin-bottom:4px;
+    @keyframes panel-in {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
-    .insight h4{color:var(--yellow);font-size:.95rem;font-weight:800;margin-bottom:6px;}
-    .insight p{color:var(--p200);font-size:.85rem;line-height:1.65;}
 
-    .badge{display:inline-block;padding:3px 9px;border-radius:16px;
-           font-size:.74rem;font-weight:800;margin-left:6px;vertical-align:middle;}
-    .b-same{background:var(--green);color:#1A4731;}
-    .b-diff{background:var(--orange);color:#fff;}
+    /* ─── Cards ──────────────────────────────────────── */
+    .card {
+      background: rgba(255,255,255,0.78);
+      border: 1px solid rgba(255,255,255,0.60);
+      border-radius: 20px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 28px; position: relative; overflow: hidden;
+    }
+    .card::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 55%);
+      pointer-events: none; border-radius: inherit;
+    }
+    .card-shine {
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.9) 50%, transparent 100%);
+    }
+    .card-eyebrow {
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .card-eyebrow::before {
+      content: ''; width: 14px; height: 1px; background: var(--accent);
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.25rem; font-weight: 700;
+      color: var(--text); margin-bottom: 6px;
+    }
+    .card-desc {
+      font-size: 0.82rem; color: var(--text-muted);
+      line-height: 1.7; margin-bottom: 24px;
+    }
 
-    .hidden{display:none!important;}
-    @media(max-width:480px){
-      .cnt-grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr));}
-      .step-sub{display:none!important;}
+    /* ─── STEP 1 ─────────────────────────────────────── */
+    .s1-grid {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px; align-items: start;
+    }
+
+    .sent-list { display: flex; flex-direction: column; gap: 20px; }
+    .sent-wrap { position: relative; }
+    .sent-meta {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .sent-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem; letter-spacing: 0.1em;
+      color: var(--text-muted); text-transform: uppercase;
+    }
+    .sent-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem; color: var(--text-dim);
+    }
+    .sent-input-row { position: relative; }
+    .sent-input {
+      width: 100%; padding: 13px 44px 13px 16px;
+      background: rgba(255,255,255,0.55);
+      border: 1px solid rgba(107,91,158,0.25);
+      border-radius: 12px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 0.88rem;
+      outline: none; resize: none; min-height: 50px;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      line-height: 1.5;
+    }
+    .sent-input:focus {
+      border-color: var(--accent);
+      background: rgba(255,255,255,0.72);
+      box-shadow: 0 0 0 3px rgba(91,66,160,0.15);
+    }
+    .sent-input::placeholder { color: var(--text-dim); }
+    .sent-rm {
+      position: absolute; right: 11px; top: 50%;
+      transform: translateY(-50%);
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: transparent; cursor: pointer;
+      color: var(--text-muted); font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .sent-rm:hover {
+      border-color: rgba(248,113,113,0.4);
+      color: rgba(248,113,113,0.7);
+      background: rgba(248,113,113,0.08);
+    }
+
+    .chips {
+      display: flex; flex-wrap: wrap; gap: 5px;
+      margin-top: 8px; min-height: 26px;
+    }
+    .chip {
+      padding: 3px 9px; border-radius: 100px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      border: 1px solid rgba(91,66,160,0.3);
+      background: rgba(91,66,160,0.1);
+      color: var(--text-sub);
+      animation: chip-in 0.18s cubic-bezier(0.34,1.56,0.64,1);
+      transition: all 0.15s; cursor: default;
+    }
+    .chip:hover { background: rgba(91,66,160,0.18); border-color: var(--accent); }
+    .chip.sw {
+      border-color: rgba(107,91,158,0.15);
+      background: rgba(107,91,158,0.06);
+      color: var(--text-dim); text-decoration: line-through; opacity: 0.6;
+    }
+    .chip.sw.hide { display: none; }
+    @keyframes chip-in {
+      from { opacity: 0; transform: scale(0.75); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    .chips-hint {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem; color: var(--text-dim); font-style: italic;
+    }
+
+    .add-btn {
+      width: 100%; margin-top: 8px; padding: 11px;
+      border-radius: 12px;
+      border: 1px dashed rgba(91,66,160,0.35);
+      background: transparent; color: var(--accent);
+      font-family: 'Syne', sans-serif; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: all 0.25s; letter-spacing: 0.04em;
+    }
+    .add-btn:hover {
+      background: rgba(91,66,160,0.08);
+      border-color: var(--accent);
+      box-shadow: 0 0 16px rgba(91,66,160,0.12);
+    }
+
+    /* Vocab sidebar */
+    .vocab-sticky { position: sticky; top: 84px; }
+    .vocab-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 3rem; font-weight: 800;
+      color: var(--text); line-height: 1;
+    }
+    .vocab-sub {
+      font-size: 0.75rem; color: var(--text-muted);
+      margin-bottom: 20px; margin-top: 2px;
+    }
+    .vocab-scroll {
+      display: flex; flex-direction: column; gap: 3px;
+      max-height: 420px; overflow-y: auto;
+    }
+    .vocab-scroll::-webkit-scrollbar { width: 2px; }
+    .vocab-scroll::-webkit-scrollbar-thumb { background: rgba(91,66,160,0.3); border-radius: 2px; }
+    .vword {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 7px 11px; border-radius: 8px;
+      background: rgba(91,66,160,0.07);
+      border: 1px solid transparent;
+      transition: all 0.18s;
+      animation: word-in 0.25s ease;
+    }
+    @keyframes word-in {
+      from { opacity: 0; transform: translateX(-8px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .vword:hover { background: rgba(91,66,160,0.13); border-color: rgba(91,66,160,0.2); }
+    .vword-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.77rem; color: var(--text);
+    }
+    .vword-freq {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem; color: var(--text-muted);
+      background: rgba(91,66,160,0.12);
+      padding: 2px 7px; border-radius: 100px;
+    }
+    .empty-hint {
+      padding: 32px 12px; text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem; color: var(--text-dim);
+      font-style: italic; line-height: 1.8;
+    }
+
+    /* ─── STEP 2 ─────────────────────────────────────── */
+    .matrix-stats {
+      display: flex; gap: 32px; margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .mstat { display: flex; flex-direction: column; gap: 3px; }
+    .mstat-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem; font-weight: 800;
+      color: var(--text); line-height: 1;
+    }
+    .mstat-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem; color: var(--text-muted);
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+
+    .matrix-wrap {
+      overflow-x: auto; border-radius: 14px;
+      border: 1px solid rgba(91,66,160,0.25);
+      background: rgba(255,255,255,0.45);
+    }
+    .matrix-wrap::-webkit-scrollbar { height: 3px; }
+    .matrix-wrap::-webkit-scrollbar-thumb { background: rgba(91,66,160,0.3); border-radius: 2px; }
+
+    table.dtm {
+      border-collapse: collapse; min-width: 100%;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .dtm th {
+      padding: 9px 10px;
+      font-size: 0.65rem; font-weight: 600;
+      color: var(--text-muted); letter-spacing: 0.06em;
+      border-bottom: 1px solid rgba(91,66,160,0.15);
+      white-space: nowrap; text-align: center;
+      background: rgba(255,255,255,0.6);
+      position: sticky; top: 0; z-index: 2;
+    }
+    .dtm th.rh {
+      text-align: left; position: sticky; left: 0; z-index: 5;
+      background: rgba(255,255,255,0.75); min-width: 110px;
+    }
+    .dtm td {
+      padding: 7px 8px; text-align: center;
+      font-size: 0.75rem;
+      border: 1px solid rgba(91,66,160,0.06);
+      transition: background 0.2s;
+      position: relative; cursor: default;
+      color: var(--text-muted);
+    }
+    .dtm td.rl {
+      text-align: left; position: sticky; left: 0; z-index: 2;
+      background: rgba(255,255,255,0.7);
+      font-size: 0.68rem; color: var(--text-muted);
+      max-width: 180px; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap;
+      padding: 8px 14px;
+      border-right: 1px solid rgba(91,66,160,0.12);
+    }
+    .dtm td.v0 { color: rgba(107,91,158,0.25); }
+    .dtm td.v1 { color: var(--text-sub); background: rgba(91,66,160,0.10); }
+    .dtm td.v2 { color: var(--text); background: rgba(91,66,160,0.20); font-weight: 600; }
+    .dtm td.v3 { color: var(--text); background: rgba(91,66,160,0.32); font-weight: 700; }
+    .dtm td:not(.rl):hover {
+      background: rgba(91,66,160,0.22) !important; cursor: pointer;
+    }
+    .dtm tr:hover .rl { background: rgba(240,236,255,0.85); }
+
+    .matrix-legend {
+      display: flex; align-items: center; gap: 16px;
+      margin-top: 14px; flex-wrap: wrap;
+    }
+    .legend-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem; color: var(--text-muted);
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 6px;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--text-muted);
+    }
+    .legend-swatch { width: 28px; height: 14px; border-radius: 4px; }
+
+    /* ─── STEP 3 ─────────────────────────────────────── */
+    .s3-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    }
+
+    .vec-select {
+      width: 100%; padding: 10px 14px; margin-bottom: 20px;
+      background: rgba(255,255,255,0.55);
+      border: 1px solid rgba(91,66,160,0.25);
+      border-radius: 10px; color: var(--text);
+      font-family: 'JetBrains Mono', monospace; font-size: 0.77rem;
+      outline: none; cursor: pointer; appearance: none;
+      transition: border-color 0.2s;
+    }
+    .vec-select:focus { border-color: var(--accent); }
+    .vec-select option { background: #f0ecff; color: #1e1240; }
+
+    .vec-list { display: flex; flex-direction: column; gap: 0; }
+    .vec-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+    .vec-row:last-child { border-bottom: none; }
+    .vec-word {
+      width: 110px; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem; color: var(--text-dim);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0;
+    }
+    .vec-word.nz { color: var(--text); font-weight: 500; }
+    .vec-bar-bg {
+      flex: 1; height: 5px; background: rgba(91,66,160,0.1);
+      border-radius: 3px; overflow: hidden;
+    }
+    .vec-bar-fill {
+      height: 100%; border-radius: 3px;
+      background: linear-gradient(90deg, #7c5cbf, #3d2b7a);
+      transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .vec-val {
+      width: 52px; text-align: right;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem; color: var(--text-sub); flex-shrink: 0; font-weight: 600;
+    }
+
+    .insight-list { display: flex; flex-direction: column; gap: 10px; }
+    .insight {
+      padding: 14px 16px; border-radius: 12px;
+      background: rgba(91,66,160,0.07);
+      border: 1px solid rgba(91,66,160,0.15);
+    }
+    .insight-ttl {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.82rem; font-weight: 700;
+      color: var(--text); margin-bottom: 5px;
+    }
+    .insight-txt {
+      font-size: 0.78rem; color: var(--text-muted); line-height: 1.65;
+    }
+    .hl { color: var(--accent-bright); font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+    /* ─── Footer nav ─────────────────────────────────── */
+    footer {
+      padding: 16px 36px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.28);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .fnav {
+      padding: 11px 26px; border-radius: 100px;
+      font-family: 'Syne', sans-serif; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: all 0.25s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .fnav.back {
+      background: rgba(255,255,255,0.45);
+      border: 1px solid rgba(91,66,160,0.2);
+      color: var(--text-muted);
+    }
+    .fnav.back:hover:not(:disabled) {
+      background: rgba(255,255,255,0.65); color: var(--text);
+      border-color: rgba(91,66,160,0.4);
+    }
+    .fnav.fwd {
+      background: var(--accent);
+      border: 1px solid rgba(61,43,122,0.4);
+      color: #fff; box-shadow: 0 4px 20px rgba(91,66,160,0.35);
+    }
+    .fnav.fwd:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: #4a348e;
+      box-shadow: 0 8px 28px rgba(91,66,160,0.45);
+    }
+    .fnav:disabled { opacity: 0.3; cursor: not-allowed; transform: none !important; }
+    .step-prog {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--text-muted);
+    }
+
+    /* ─── Tooltip ────────────────────────────────────── */
+    #tip {
+      position: fixed; z-index: 9999;
+      background: rgba(255,255,255,0.95);
+      border: 1px solid rgba(91,66,160,0.25);
+      border-radius: 10px; padding: 10px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem; color: var(--text);
+      pointer-events: none; display: none;
+      white-space: nowrap; line-height: 1.6;
+      box-shadow: 0 4px 24px rgba(91,66,160,0.2);
+    }
+
+    /* ─── Responsive ─────────────────────────────────── */
+    @media (max-width: 920px) {
+      .s1-grid, .s3-grid { grid-template-columns: 1fr; }
+      .vocab-sticky { position: static; }
+      header { flex-wrap: wrap; height: auto; padding: 14px 20px; gap: 12px; }
+      .step-nav { order: 3; width: 100%; overflow-x: auto; justify-content: flex-start; padding-bottom: 4px; }
+      main { padding: 20px; }
+      footer { padding: 14px 20px; }
     }
   </style>
 </head>
 <body>
-<div class="wrap">
+  <div class="bg"></div>
+  <div class="bg-grid"></div>
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="orb orb-c"></div>
 
-<!-- ══ HEADER ══ -->
-<div class="hdr">
-  <h1>🛍️ Bag Builder: <span class="gold">Pack the Text</span></h1>
-  <p>Discover how NLP turns text into numbers — word order forgotten, counts remembered.</p>
-</div>
+  <div class="shell">
+    <header>
+      <div class="logo">Bow<em>Lab</em><sup>NLP Playground</sup></div>
+      <div class="sep"></div>
 
-<!-- ══ ANALOGY ══ -->
-<div class="card analogy">
-  <div class="a-icon">🛒</div>
-  <div class="a-text">
-    <h3>The Shopping Bag Analogy</h3>
-    <p>
-      Imagine returning from the market. Your bag holds <em>2 apples, 1 banana, 3 oranges</em>.
-      You don't remember the <em>order</em> you picked them — only <em>which items</em> and <em>how many</em>.
-      <em>Bag of Words</em> works the same way: read the text, count every word, forget the order.
-      The result is a number list a computer can process.
-    </p>
-  </div>
-</div>
+      <nav class="step-nav" id="stepNav">
+        <div class="sn-item active" data-s="0">
+          <div class="sn-dot">01</div>
+          <span class="sn-label">Create Vocab</span>
+        </div>
+        <div class="sn-line"></div>
+        <div class="sn-item" data-s="1">
+          <div class="sn-dot">02</div>
+          <span class="sn-label">Convert to Vectors</span>
+        </div>
+        <div class="sn-line"></div>
+        <div class="sn-item" data-s="2">
+          <div class="sn-dot">03</div>
+          <span class="sn-label">Understand Representation</span>
+        </div>
+      </nav>
 
-<!-- ══ TABS ══ -->
-<div class="tabs">
-  <button class="tab active" id="tab-s" onclick="switchMode('s')">🔤 Single Sentence</button>
-  <button class="tab"        id="tab-c" onclick="switchMode('c')">⚖️ Compare Two Sentences</button>
-</div>
-
-<!-- ════════════════════════════════════════
-     SINGLE SENTENCE MODE
-════════════════════════════════════════ -->
-<div id="mode-s" class="card">
-  <span class="flabel">Pick a sample or type your own sentence:</span>
-  <div class="chips" id="sample-chips"></div>
-  <input class="txtin" id="txt-s" placeholder="e.g. The cat chased the mouse." value="I like apples and bananas."/>
-  <button class="btn" id="btn-s" onclick="runSingle()">🛍️ Pack the Bag!</button>
-
-  <!-- animation stage -->
-  <div id="s-stage" class="hidden">
-    <hr class="dv"/>
-
-    <!-- 4-step strip -->
-    <div class="step-strip">
-      <div class="step-item active" id="ss1">
-        <div class="step-num">1</div>
-        <div class="step-title">Text Processing</div>
-        <div class="step-sub">Collect &amp; clean</div>
-      </div>
-      <div class="step-item" id="ss2">
-        <div class="step-num">2</div>
-        <div class="step-title">Dictionary</div>
-        <div class="step-sub">Unique words</div>
-      </div>
-      <div class="step-item" id="ss3">
-        <div class="step-num">3</div>
-        <div class="step-title">Count Words</div>
-        <div class="step-sub">Pack the bag</div>
-      </div>
-      <div class="step-item" id="ss4">
-        <div class="step-num">4</div>
-        <div class="step-title">Doc Vector</div>
-        <div class="step-sub">Final result</div>
-      </div>
-    </div>
-
-    <p class="status-txt" id="s-status">Starting…</p>
-    <p class="echo" id="s-echo"></p>
-
-    <!-- tiles -->
-    <div class="tile-stage" id="s-tiles"></div>
-
-    <!-- vocab row (shown at step 2) -->
-    <div class="vocab-row" id="s-vocab">
-      <div class="vocab-row-label">📖 Vocabulary — unique words in this document</div>
-      <div class="vocab-chips" id="s-vocab-chips"></div>
-    </div>
-
-    <!-- bag -->
-    <div class="bag-wrap">
-      <div class="bag-cap">🛍️ Bag of Words</div>
-      <div class="bag-svg" id="s-bag">
-        <svg viewBox="0 0 160 160" width="160" height="160" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="gBag" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#F9C74F"/>
-              <stop offset="100%" stop-color="#E8900A"/>
-            </linearGradient>
-            <linearGradient id="gSh" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#C47A0A" stop-opacity=".44"/>
-              <stop offset="100%" stop-color="#C47A0A" stop-opacity="0"/>
-            </linearGradient>
-            <filter id="fSh"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#00000033"/></filter>
-          </defs>
-          <path d="M50 62 Q44 36 57 25 Q67 16 78 21" stroke="#C47A0A" stroke-width="6.5" fill="none" stroke-linecap="round"/>
-          <path d="M110 62 Q116 36 103 25 Q93 16 82 21" stroke="#C47A0A" stroke-width="6.5" fill="none" stroke-linecap="round"/>
-          <rect x="26" y="60" width="108" height="86" rx="12" fill="url(#gBag)" filter="url(#fSh)"/>
-          <rect x="116" y="60" width="18" height="86" fill="url(#gSh)" opacity=".5"/>
-          <rect x="36" y="73" width="88" height="58" rx="9" fill="rgba(255,255,255,.22)"/>
-          <text x="80" y="107" text-anchor="middle" font-family="'Segoe UI',sans-serif"
-                font-size="10" font-weight="800" fill="rgba(92,40,0,.5)">WORDS</text>
-        </svg>
-        <div class="bag-count" id="s-bag-count"></div>
-      </div>
-    </div>
-
-    <!-- output -->
-    <div class="out-panel" id="s-out">
-      <div class="out-title">📊 Contents of the Bag</div>
-      <div class="order-note">
-        ⚠️ <strong>Word order is gone!</strong> Only <em>which words</em> and <em>how many times</em> remain.
-      </div>
-      <div class="cnt-grid" id="s-cnt-grid"></div>
-      <div class="vec-block">
-        <div class="vec-lbl">📐 Document Vector (Step 4 result)</div>
-        <div class="vec-txt" id="s-vec"></div>
-      </div>
-      <div class="nlp">
-        <h4>🧠 How NLP Uses This</h4>
-        <p>
-          Your sentence is now a count vector — a row of numbers a machine can compare, sort,
-          and compute with. This is how Bag of Words lets computers classify topics,
-          detect spam, or find similar documents without understanding any meaning.
-        </p>
-        <div class="key-tags">
-          <span class="ktag">✓ Word order ignored</span>
-          <span class="ktag">✓ Frequency captured</span>
-          <span class="ktag">✓ Text → Numbers</span>
-          <span class="ktag">✓ Machine-readable</span>
+      <div class="sep"></div>
+      <div class="hd-toggles">
+        <div class="pill on" id="swPill" title="Show/hide stop words in tokenization">
+          <div class="pill-dot"></div>
+          Stop Words
+        </div>
+        <div class="pill" id="tfidfPill" title="Switch between raw count and TF-IDF">
+          <div class="pill-dot"></div>
+          TF-IDF
         </div>
       </div>
-      <button class="btn-sec" onclick="resetSingle()">🔄 Try Another Text</button>
-    </div>
+    </header>
 
-  </div><!-- /s-stage -->
-</div><!-- /mode-s -->
+    <main>
 
+      <!-- Panel 0: Create Vocab -->
+      <div class="panel active" id="p0">
+        <div class="s1-grid">
+          <div class="card">
+            <div class="card-shine"></div>
+            <div class="card-eyebrow">Step 01</div>
+            <h2 class="card-title">Build Your Vocabulary</h2>
+            <p class="card-desc">
+              Type sentences below. Each word is tokenized in real-time and added to the shared vocabulary.
+              Toggle <strong style="color:var(--accent-bright)">Stop Words</strong> (above) to filter common words like "the", "is", "a".
+              Add more sentences to grow your corpus — watch the matrix grow in Step 2.
+            </p>
+            <div class="sent-list" id="sentList"></div>
+            <button class="add-btn" id="addBtn">＋ &nbsp;Add another sentence</button>
+          </div>
 
-<!-- ════════════════════════════════════════
-     COMPARE TWO SENTENCES MODE
-     (2-document corpus — shared vocabulary)
-════════════════════════════════════════ -->
-<div id="mode-c" class="card cmp-mode">
+          <div class="vocab-sticky">
+            <div class="card">
+              <div class="card-shine"></div>
+              <div class="card-eyebrow">Live Vocabulary</div>
+              <div class="vocab-num" id="vocabNum">0</div>
+              <div class="vocab-sub">unique tokens</div>
+              <div class="vocab-scroll" id="vocabScroll">
+                <div class="empty-hint">Start typing to see<br>your vocabulary grow…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-  <p style="color:var(--p200);margin-bottom:14px;font-size:.9rem;line-height:1.6;">
-    Enter two sentences as a <strong>small corpus</strong>. The activity will follow all 4 BoW steps —
-    building one <strong>shared vocabulary</strong> from both, then creating a
-    <strong>vector for each document</strong> using that shared vocabulary.
-  </p>
+      <!-- Panel 1: Matrix -->
+      <div class="panel" id="p1">
+        <div class="card">
+          <div class="card-shine"></div>
+          <div class="card-eyebrow">Step 02</div>
+          <h2 class="card-title">Document-Term Matrix</h2>
+          <p class="card-desc">
+            Each sentence is a row. Each vocabulary word is a column.
+            Cell values are word frequencies — or <strong style="color:var(--accent-bright)">TF-IDF</strong> scores when toggled.
+            Hover any cell for details. Add sentences in Step 1 to watch the matrix grow.
+          </p>
 
-  <span class="flabel">Load a sample pair:</span>
-  <div class="chips" id="pair-chips"></div>
+          <div class="matrix-stats">
+            <div class="mstat"><div class="mstat-val" id="mDocs">0</div><div class="mstat-lbl">documents</div></div>
+            <div class="mstat"><div class="mstat-val" id="mTerms">0</div><div class="mstat-lbl">terms</div></div>
+            <div class="mstat"><div class="mstat-val" id="mSparse">—</div><div class="mstat-lbl">sparsity</div></div>
+            <div class="mstat"><div class="mstat-val" id="mMode">Count</div><div class="mstat-lbl">mode</div></div>
+          </div>
 
-  <div class="cmp-inputs">
-    <div>
-      <span class="flabel la">📌 Document 1</span>
-      <input class="txtin" id="cmp-a" placeholder="Type Document 1…"/>
-    </div>
-    <div>
-      <span class="flabel lb">📌 Document 2</span>
-      <input class="txtin" id="cmp-b" placeholder="Type Document 2…"/>
-    </div>
+          <div class="matrix-wrap">
+            <table class="dtm" id="dtm">
+              <thead id="dtmHead"></thead>
+              <tbody id="dtmBody"></tbody>
+            </table>
+          </div>
+
+          <div class="matrix-legend">
+            <span class="legend-label">Intensity →</span>
+            <div class="legend-item"><div class="legend-swatch" style="background:rgba(91,66,160,0.04);border:1px solid rgba(91,66,160,0.15)"></div>zero</div>
+            <div class="legend-item"><div class="legend-swatch" style="background:rgba(91,66,160,0.10)"></div>low</div>
+            <div class="legend-item"><div class="legend-swatch" style="background:rgba(91,66,160,0.20)"></div>medium</div>
+            <div class="legend-item"><div class="legend-swatch" style="background:rgba(91,66,160,0.32)"></div>high</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Understand -->
+      <div class="panel" id="p2">
+        <div class="s3-grid">
+          <div class="card">
+            <div class="card-shine"></div>
+            <div class="card-eyebrow">Step 03 — Vectors</div>
+            <h2 class="card-title">Vector Breakdown</h2>
+            <p class="card-desc">Select a document to inspect its full BoW (or TF-IDF) vector. Each bar represents a word's weight in this document.</p>
+            <select class="vec-select" id="vecSelect"></select>
+            <div class="vec-list" id="vecList"><div class="empty-hint">Select a document above.</div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-shine"></div>
+            <div class="card-eyebrow">Step 03 — Insights</div>
+            <h2 class="card-title">What This Means</h2>
+            <p class="card-desc">Key characteristics of your Bag of Words representation.</p>
+            <div class="insight-list" id="insightList"><div class="empty-hint">Complete steps 1 &amp; 2 first.</div></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <footer>
+      <button class="fnav back" id="btnBack" disabled>← Back</button>
+      <span class="step-prog" id="progTxt">Step 1 of 3</span>
+      <button class="fnav fwd" id="btnFwd">Continue →</button>
+    </footer>
   </div>
 
-  <button class="btn" id="btn-c" onclick="runCompare()">⚖️ Build the Corpus Bag!</button>
+  <div id="tip"></div>
 
-  <!-- ── RESULTS ── -->
-  <div class="cmp-results" id="cmp-results">
-    <hr class="dv"/>
-    <p class="status-txt" id="c-status">Working…</p>
+  <script>
+  /* =====================================================
+     NLP ENGINE
+  ===================================================== */
+  const SW = new Set([
+    'a','an','the','is','are','was','were','be','been','being',
+    'have','has','had','do','does','did','will','would','could','should',
+    'may','might','must','can','i','you','he','she','it','we','they',
+    'me','him','her','us','them','my','your','his','its','our','their',
+    'this','that','these','those','in','on','at','to','for','of','with',
+    'by','from','as','into','about','and','or','but','not','so','yet',
+    'both','either','neither','nor','just','very','too','also','than',
+    'then','if','when','where','how','what','which','who','whom','all',
+    'each','every','no','more','most','other','some','such','up','out',
+    'after','before','while','during','through','between','rather','any',
+    'only','even','still','already','always','never','often','here','there'
+  ]);
 
-    <!-- STEP 1: Text Processing -->
-    <div class="bow-step" id="c-step1">
-      <div class="bow-step-hdr">
-        <div class="bow-step-num num-blue">1</div>
-        <div>
-          <div class="bow-step-title">Step 1 — Text Processing</div>
-          <div class="bow-step-sub">Collect data &amp; pre-process: lowercase, remove punctuation</div>
-        </div>
-      </div>
-      <div class="proc-row" id="c-proc-row"></div>
-    </div>
-
-    <!-- STEP 2: Dictionary / Vocabulary -->
-    <div class="bow-step" id="c-step2">
-      <div class="bow-step-hdr">
-        <div class="bow-step-num num-pink">2</div>
-        <div>
-          <div class="bow-step-title">Step 2 — Create the Dictionary (Vocabulary)</div>
-          <div class="bow-step-sub">All unique words across <em>all</em> documents in the corpus</div>
-        </div>
-      </div>
-      <div class="vocab-display" id="c-vocab"></div>
-      <div class="vocab-note" id="c-vocab-note"></div>
-    </div>
-
-    <!-- STEP 3: Document vectors -->
-    <div class="bow-step" id="c-step3">
-      <div class="bow-step-hdr">
-        <div class="bow-step-num num-yellow">3</div>
-        <div>
-          <div class="bow-step-title">Step 3 — Create Document Vectors</div>
-          <div class="bow-step-sub">For each document: how many times does each vocabulary word appear? (0 if absent)</div>
-        </div>
-      </div>
-      <div class="vec-table-wrap">
-        <table class="vec-table" id="c-vec-table"><!-- built by JS --></table>
-      </div>
-    </div>
-
-    <!-- STEP 4: All vectors together -->
-    <div class="bow-step" id="c-step4">
-      <div class="bow-step-hdr">
-        <div class="bow-step-num num-green">4</div>
-        <div>
-          <div class="bow-step-title">Step 4 — Document Vectors for All Documents</div>
-          <div class="bow-step-sub">Final BoW representation of the entire corpus</div>
-        </div>
-      </div>
-      <div class="vec-block" style="margin-bottom:0">
-        <div class="vec-lbl">📐 Vocabulary</div>
-        <div class="vec-txt" id="c-vocab-vec" style="margin-bottom:10px"></div>
-        <div class="vec-lbl" style="color:var(--pink)">Doc 1 Vector</div>
-        <div class="vec-txt" id="c-vec-a" style="margin-bottom:10px"></div>
-        <div class="vec-lbl" style="color:var(--blue)">Doc 2 Vector</div>
-        <div class="vec-txt" id="c-vec-b"></div>
-      </div>
-    </div>
-
-    <!-- Insight -->
-    <div class="insight" id="c-insight"></div>
-
-    <div class="nlp" style="margin-top:14px;">
-      <h4>🧠 How NLP Uses This</h4>
-      <p>
-        Both documents now share the <strong>same vocabulary axis</strong>.
-        Each document becomes a row of numbers of equal length — this is what allows a machine
-        to compare, cluster, or classify documents mathematically.
-        The model ignores grammar and word order; it only cares about which words appear and how often.
-      </p>
-    </div>
-
-    <button class="btn-sec" onclick="resetCompare()">🔄 Try Another Pair</button>
-  </div>
-</div><!-- /mode-c -->
-
-<div style="text-align:center;padding:18px;color:rgba(255,255,255,.25);font-size:.76rem;">
-  Bag Builder: Pack the Text — Bag of Words Learning Lab
-</div>
-</div><!-- /wrap -->
-
-<script>
-/* ══════════════════════════════════════════════
-   DATA  (teacher-editable)
-══════════════════════════════════════════════ */
-const SAMPLES = [
-  "I like apples and bananas.",
-  "The cat chased the mouse.",
-  "Books teach lessons and stories.",
-  "The robot saw the robot.",
-  "Music makes people happy and music inspires.",
-  "She sells sea shells by the sea shore.",
-  "Learning is fun and fun is learning.",
-  "Dogs and cats are great pets and best friends."
-];
-
-const PAIRS = [
-  { a:"I like apples and bananas.",         b:"Bananas and apples I like.",           label:"Apples & Bananas"  },
-  { a:"The cat chased the mouse.",           b:"The mouse chased the cat.",             label:"Cat & Mouse"       },
-  { a:"Books teach lessons and stories.",    b:"Stories and lessons teach books.",      label:"Books & Stories"   },
-  { a:"Music makes people happy.",           b:"Happy people makes music.",             label:"Music & Happiness" },
-  { a:"Learning is fun and fun is learning.",b:"Fun is learning and learning is fun.",  label:"Learning & Fun"    },
-  { a:"Dogs and cats are great pets.",       b:"Great pets are cats and dogs.",         label:"Dogs & Cats"       },
-  { a:"The robot saw the robot.",            b:"Robot the saw robot the.",              label:"Robot Repeat"      },
-  { a:"She sells sea shells.",               b:"Sea shells she sells.",                 label:"Sea Shells"        }
-];
-
-/* ══════════════════════════════════════════════
-   TILE COLOURS
-══════════════════════════════════════════════ */
-const TC = ['#F4845F','#F9C74F','#4ADE80','#60A5FA','#F472B6','#2DD4BF','#A78BFA','#FB923C','#FBBF24','#34D399'];
-const TF = ['#fff','#3B0764','#1A4731','#1E3A5F','#fff','#134E48','#fff','#fff','#3B0764','#1A4731'];
-
-let wc={}, ci=0;
-function colorOf(w){ const k=w.toLowerCase(); if(!(k in wc)) wc[k]=ci++%TC.length; return wc[k]; }
-
-/* ══════════════════════════════════════════════
-   UTILITIES
-══════════════════════════════════════════════ */
-function tokenize(t){ return t.toLowerCase().replace(/[^a-z\s]/g,'').split(/\s+/).filter(Boolean); }
-function bagOf(t){ const c={}; tokenize(t).forEach(w=>c[w]=(c[w]||0)+1); return c; }
-function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
-
-/* step strip (single mode) */
-function setSingleStep(n){
-  for(let i=1;i<=4;i++){
-    const el=document.getElementById('ss'+i);
-    el.className='step-item'+(i<n?' done':i===n?' active':'');
+  function tokenize(text, filterSW) {
+    const toks = text.toLowerCase()
+      .replace(/[^\w\s]/g, ' ').trim()
+      .split(/\s+/).filter(t => t.length > 0);
+    return filterSW ? toks.filter(t => !SW.has(t)) : toks;
   }
-}
 
-/* fly a tile to the bag */
-async function flyTile(tileEl, bagEl){
-  const tr=tileEl.getBoundingClientRect(), br=bagEl.getBoundingClientRect();
-  const clone=tileEl.cloneNode(true);
-  clone.className+=' fly';
-  clone.style.cssText+=`left:${tr.left}px;top:${tr.top}px;width:${tr.width}px;height:${tr.height}px;margin:0;`;
-  document.body.appendChild(clone);
-  tileEl.style.visibility='hidden';
-  await sleep(20);
-  clone.style.left  = (br.left+br.width/2-tr.width/2)+'px';
-  clone.style.top   = (br.top+br.height/2-tr.height/2)+'px';
-  clone.style.opacity='0';
-  clone.style.transform='scale(.22) rotate(28deg)';
-  return new Promise(r=>setTimeout(()=>{clone.remove();r();},570));
-}
-
-/* build count cards */
-async function buildCards(container, counts, delay=0){
-  container.innerHTML='';
-  const keys=Object.keys(counts).sort(), mx=Math.max(...Object.values(counts));
-  for(let i=0;i<keys.length;i++){
-    const w=keys[i], n=counts[w], ci2=colorOf(w);
-    const card=document.createElement('div');
-    card.className='cnt-card';
-    card.style.cssText=`animation-delay:${delay+i*80}ms;border-top-color:${TC[ci2]}`;
-    card.innerHTML=`
-      <div class="cw" style="color:${TC[ci2]}">${w}</div>
-      <div class="cb-wrap"><div class="cb" style="background:${TC[ci2]}"></div></div>
-      <div class="cn">${n}</div><div class="cl">time${n>1?'s':''}</div>`;
-    container.appendChild(card);
-    setTimeout(()=>card.querySelector('.cb').style.width=((n/mx)*100)+'%', delay+i*80+180);
-    await sleep(55);
-  }
-}
-
-/* ══════════════════════════════════════════════
-   INIT
-══════════════════════════════════════════════ */
-(function init(){
-  const sc=document.getElementById('sample-chips');
-  SAMPLES.forEach(s=>{
-    const b=document.createElement('button'); b.className='chip';
-    b.textContent=s.length>32?s.slice(0,30)+'…':s;
-    b.onclick=()=>document.getElementById('txt-s').value=s;
-    sc.appendChild(b);
-  });
-  const pc=document.getElementById('pair-chips');
-  PAIRS.forEach(p=>{
-    const b=document.createElement('button'); b.className='chip';
-    b.textContent=p.label;
-    b.onclick=()=>{ document.getElementById('cmp-a').value=p.a; document.getElementById('cmp-b').value=p.b; };
-    pc.appendChild(b);
-  });
-  document.getElementById('cmp-a').value=PAIRS[0].a;
-  document.getElementById('cmp-b').value=PAIRS[0].b;
-})();
-
-/* ══════════════════════════════════════════════
-   MODE SWITCH
-══════════════════════════════════════════════ */
-function switchMode(m){
-  document.getElementById('tab-s').classList.toggle('active',m==='s');
-  document.getElementById('tab-c').classList.toggle('active',m==='c');
-  document.getElementById('mode-s').style.display = m==='s'?'':'none';
-  document.getElementById('mode-c').classList.toggle('show',m==='c');
-}
-
-/* ══════════════════════════════════════════════
-   SINGLE MODE
-══════════════════════════════════════════════ */
-let running=false;
-
-async function runSingle(){
-  if(running) return;
-  const raw=document.getElementById('txt-s').value.trim();
-  if(!raw){alert('Please enter or pick a sentence!');return;}
-
-  running=true; wc={}; ci=0;
-  const btnS=document.getElementById('btn-s');
-  btnS.disabled=true;
-
-  const stage=document.getElementById('s-stage');
-  const tilesDiv=document.getElementById('s-tiles');
-  const bagEl=document.getElementById('s-bag');
-  const bagCnt=document.getElementById('s-bag-count');
-  const vocabRow=document.getElementById('s-vocab');
-  const outPanel=document.getElementById('s-out');
-
-  /* reset */
-  stage.classList.remove('hidden');
-  outPanel.classList.remove('show');
-  vocabRow.classList.remove('show');
-  tilesDiv.innerHTML='';
-  document.getElementById('s-cnt-grid').innerHTML='';
-  document.getElementById('s-vec').textContent='';
-  bagCnt.classList.remove('show');
-  setSingleStep(1);
-
-  /* ── STEP 1: Text Processing ── */
-  document.getElementById('s-status').textContent='Step 1 — Pre-processing: lowercasing and removing punctuation…';
-  document.getElementById('s-echo').textContent=`Original: "${raw}"`;
-  await sleep(600);
-
-  const words=tokenize(raw);
-  document.getElementById('s-echo').textContent=`Processed: ${words.join('  ')}`;
-
-  for(let i=0;i<words.length;i++){
-    await sleep(120);
-    const t=document.createElement('div');
-    const c=colorOf(words[i]);
-    t.className=`tile tc${c}`; t.textContent=words[i]; t.style.animationDelay='0ms';
-    tilesDiv.appendChild(t);
-  }
-  await sleep(700);
-
-  /* ── STEP 2: Dictionary ── */
-  setSingleStep(2);
-  document.getElementById('s-status').textContent='Step 2 — Building the Dictionary: finding all unique words…';
-
-  const uniqueWords=[...new Set(words)].sort();
-  const vocabChips=document.getElementById('s-vocab-chips');
-  vocabChips.innerHTML='';
-  uniqueWords.forEach((w,i)=>{
-    const c=colorOf(w);
-    const chip=document.createElement('span');
-    chip.className='vtag';
-    chip.style.cssText=`background:${TC[c]};color:${TF[c]};animation-delay:${i*70}ms`;
-    chip.textContent=w;
-    vocabChips.appendChild(chip);
-  });
-  vocabRow.classList.add('show');
-  await sleep(uniqueWords.length*70+700);
-
-  /* ── STEP 3: Pack into bag ── */
-  setSingleStep(3);
-  document.getElementById('s-status').textContent='Step 3 — Counting words: each word goes into the bag…';
-
-  const tileEls=[...tilesDiv.querySelectorAll('.tile')];
-  let packed=0;
-  for(const t of tileEls){
-    await sleep(180);
-    flyTile(t, bagEl);
-    packed++;
-    bagCnt.textContent=packed+(packed===1?' word':' words');
-    bagCnt.classList.add('show');
-    bagEl.classList.remove('shake'); void bagEl.offsetWidth; bagEl.classList.add('shake');
-  }
-  await sleep(tileEls.length*180+620);
-  bagEl.classList.remove('shake'); void bagEl.offsetWidth; bagEl.classList.add('bounce');
-  bagCnt.textContent='🎉 '+words.length+' words inside!';
-  tilesDiv.innerHTML='';
-
-  await sleep(700);
-
-  /* ── STEP 4: Document Vector ── */
-  setSingleStep(4);
-  document.getElementById('s-status').textContent='Step 4 — Grouping identical words and building the document vector…';
-
-  const counts=bagOf(raw);
-  await buildCards(document.getElementById('s-cnt-grid'), counts);
-
-  const sortedKeys=Object.keys(counts).sort();
-  document.getElementById('s-vec').textContent=
-    '{ '+sortedKeys.map(w=>`"${w}": ${counts[w]}`).join(',  ')+' }';
-
-  outPanel.classList.add('show');
-  document.getElementById('s-status').textContent='✅ Done! Scroll down to see your document vector.';
-  bagEl.classList.remove('bounce');
-
-  running=false; btnS.disabled=false;
-}
-
-function resetSingle(){
-  document.getElementById('s-stage').classList.add('hidden');
-  document.getElementById('s-out').classList.remove('show');
-  document.getElementById('s-vocab').classList.remove('show');
-  document.getElementById('s-tiles').innerHTML='';
-  document.getElementById('s-bag-count').classList.remove('show');
-  document.getElementById('btn-s').disabled=false;
-  document.getElementById('txt-s').value='';
-  running=false; wc={}; ci=0;
-  document.getElementById('mode-s').scrollIntoView({behavior:'smooth',block:'start'});
-}
-
-/* ══════════════════════════════════════════════
-   COMPARE MODE  (proper corpus BoW)
-══════════════════════════════════════════════ */
-async function runCompare(){
-  const rawA=document.getElementById('cmp-a').value.trim();
-  const rawB=document.getElementById('cmp-b').value.trim();
-  if(!rawA||!rawB){alert('Please fill in both sentences!');return;}
-
-  const btnC=document.getElementById('btn-c');
-  btnC.disabled=true;
-
-  const res=document.getElementById('cmp-results');
-  res.classList.add('show');
-
-  /* reset inner content */
-  ['c-proc-row','c-vocab','c-vec-table'].forEach(id=>document.getElementById(id).innerHTML='');
-  document.getElementById('c-vocab-note').textContent='';
-  ['c-vocab-vec','c-vec-a','c-vec-b'].forEach(id=>document.getElementById(id).textContent='');
-  document.getElementById('c-insight').innerHTML='';
-
-  /* ── STEP 1: Text Processing ── */
-  document.getElementById('c-status').textContent='Step 1 — Pre-processing both documents…';
-  const wA=tokenize(rawA), wB=tokenize(rawB);
-
-  const procRow=document.getElementById('c-proc-row');
-  [['A',rawA,wA,'lbl-a','la'],['B',rawB,wB,'lbl-b','lb']].forEach(([id,raw,words,lc,tc])=>{
-    const row=document.createElement('div'); row.className='doc-row';
-    const lbl=document.createElement('div'); lbl.className=`doc-label ${lc}`; lbl.textContent=`Doc ${id}`;
-    const tiles=document.createElement('div'); tiles.className='doc-tiles';
-    words.forEach((w,i)=>{
-      const c=colorOf(w);
-      const chip=document.createElement('span');
-      chip.className='mini-tile';
-      chip.style.cssText=`background:${TC[c]};color:${TF[c]};animation:tileIn .3s ${i*60}ms ease-out both`;
-      chip.textContent=w;
-      tiles.appendChild(chip);
+  function buildVocab(sents, filterSW) {
+    const map = new Map();
+    sents.forEach((s, di) => {
+      tokenize(s, filterSW).forEach(t => {
+        if (!map.has(t)) map.set(t, { count: 0, docs: new Set() });
+        map.get(t).count++;
+        map.get(t).docs.add(di);
+      });
     });
-    row.appendChild(lbl); row.appendChild(tiles); procRow.appendChild(row);
-  });
-  await sleep(Math.max(wA.length,wB.length)*60+600);
-
-  /* ── STEP 2: Shared Vocabulary ── */
-  document.getElementById('c-status').textContent='Step 2 — Building shared vocabulary from ALL documents…';
-  const allWords=[...new Set([...wA,...wB])].sort();
-  const vocabDiv=document.getElementById('c-vocab');
-  allWords.forEach((w,i)=>{
-    const c=colorOf(w);
-    const chip=document.createElement('span');
-    chip.className='vocab-word';
-    chip.style.cssText=`background:${TC[c]};color:${TF[c]};border-color:transparent;animation-delay:${i*65}ms`;
-    chip.textContent=w;
-    vocabDiv.appendChild(chip);
-  });
-  document.getElementById('c-vocab-note').textContent=
-    `Vocabulary size = ${allWords.length} unique word${allWords.length!==1?'s':''} (sorted alphabetically)`;
-  await sleep(allWords.length*65+700);
-
-  /* ── STEP 3: Vector table (both docs) ── */
-  document.getElementById('c-status').textContent='Step 3 & 4 — Creating document vectors using the shared vocabulary…';
-
-  const cntA=bagOf(rawA), cntB=bagOf(rawB);
-
-  /* build HTML table */
-  const tbl=document.getElementById('c-vec-table');
-  tbl.innerHTML='';
-
-  /* header row: "Document" | word1 | word2 | … */
-  const thead=tbl.createTHead();
-  const hrow=thead.insertRow();
-  let th=document.createElement('th'); th.textContent='Document'; hrow.appendChild(th);
-  allWords.forEach(w=>{
-    th=document.createElement('th');
-    const c=colorOf(w);
-    th.style.color=TC[c];
-    th.className='wh';
-    th.textContent=w;
-    hrow.appendChild(th);
-  });
-
-  /* doc rows */
-  const tbody=tbl.createTBody();
-  [['A',cntA,'row-a','lbl-a',rawA],['B',cntB,'row-b','lbl-b',rawB]].forEach(([id,cnt,rc])=>{
-    const row=tbody.insertRow(); row.className=rc;
-    const dc=row.insertCell(); dc.className='doc-cell';
-    dc.style.color=id==='A'?'var(--pink)':'var(--blue)';
-    dc.textContent='Doc '+id;
-    allWords.forEach(w=>{
-      const td=row.insertCell();
-      const n=cnt[w]||0;
-      td.textContent=n;
-      td.className=n===0?'cnt-zero':'cnt-pos';
-    });
-  });
-
-  /* match indicator row */
-  const mrow=document.createElement('tr');
-  const blank=document.createElement('td'); blank.innerHTML='<small style="color:rgba(255,255,255,.3);font-weight:400">match?</small>';
-  mrow.appendChild(blank);
-  let allMatch=true;
-  allWords.forEach(w=>{
-    const n1=cntA[w]||0, n2=cntB[w]||0;
-    const td=document.createElement('td');
-    const match=n1===n2;
-    if(!match) allMatch=false;
-    td.innerHTML=`<span style="font-size:.75rem;color:${match?'var(--green)':'var(--orange)'};">${match?'✓':'✗'}</span>`;
-    mrow.appendChild(td);
-  });
-  tbody.appendChild(mrow);
-  await sleep(600);
-
-  /* ── STEP 4: Vectors as text ── */
-  document.getElementById('c-vocab-vec').textContent = '[ '+allWords.map(w=>`"${w}"`).join(', ')+' ]';
-  document.getElementById('c-vec-a').textContent = '[ '+allWords.map(w=>cntA[w]||0).join(', ')+' ]';
-  document.getElementById('c-vec-b').textContent = '[ '+allWords.map(w=>cntB[w]||0).join(', ')+' ]';
-
-  /* ── Insight ── */
-  const ins=document.getElementById('c-insight');
-  if(allMatch){
-    ins.innerHTML=`
-      <h4>🎯 Identical Vectors!<span class="badge b-same">SAME BoW</span></h4>
-      <p>
-        Both documents produce the <strong>exact same vector</strong> over the shared vocabulary.
-        This directly shows that Bag of Words ignores word order — only frequency matters.
-        A machine would see these two documents as identical objects.
-      </p>`;
-  } else {
-    const diffs=allWords.filter(w=>(cntA[w]||0)!==(cntB[w]||0)).map(w=>`"${w}"`);
-    ins.innerHTML=`
-      <h4>🔍 Different Vectors<span class="badge b-diff">DIFFERENT BoW</span></h4>
-      <p>
-        The documents have different word frequencies.
-        Words where the counts differ: <strong>${diffs.join(', ')}</strong>.
-        BoW captures these real vocabulary differences between documents,
-        even though word order is still ignored.
-      </p>`;
+    return new Map([...map.entries()].sort((a, b) => a[0].localeCompare(b[0])));
   }
 
-  document.getElementById('c-status').textContent='✅ All 4 steps complete!';
-  btnC.disabled=false;
-}
+  function bowVec(sent, vocab, filterSW) {
+    const freq = {};
+    tokenize(sent, filterSW).forEach(t => freq[t] = (freq[t] || 0) + 1);
+    return [...vocab.keys()].map(w => freq[w] || 0);
+  }
 
-function resetCompare(){
-  document.getElementById('cmp-results').classList.remove('show');
-  ['cmp-a','cmp-b'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('btn-c').disabled=false;
-}
-</script>
+  function tfidfVec(sent, allSents, vocab, filterSW) {
+    const N = allSents.length;
+    const freq = {};
+    tokenize(sent, filterSW).forEach(t => freq[t] = (freq[t] || 0) + 1);
+    const total = Object.values(freq).reduce((a, b) => a + b, 0) || 1;
+    return [...vocab.keys()].map(w => {
+      const tf = (freq[w] || 0) / total;
+      const df = allSents.filter(s => tokenize(s, filterSW).includes(w)).length;
+      const idf = Math.log((N + 1) / (df + 1)) + 1;
+      return parseFloat((tf * idf).toFixed(4));
+    });
+  }
+
+  /* =====================================================
+     STATE
+  ===================================================== */
+  let step = 0;
+  let showSW = true;   // true = include stop words
+  let useTFIDF = false;
+  let sentences = [
+    'Natural language processing is a field of artificial intelligence',
+    'Bag of words is a simple and popular text representation'
+  ];
+
+  /* =====================================================
+     RENDER — Step 1
+  ===================================================== */
+  function renderSentences() {
+    const list = document.getElementById('sentList');
+    list.innerHTML = '';
+    sentences.forEach((s, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'sent-wrap';
+      wrap.id = `sw${i}`;
+
+      const allToks = tokenize(s, false);
+      const chipHtml = allToks.length
+        ? allToks.map(t => {
+            const isSW = SW.has(t);
+            const cls = isSW ? `chip sw${!showSW ? ' hide' : ''}` : 'chip';
+            return `<span class="${cls}">${t}</span>`;
+          }).join('')
+        : `<span class="chips-hint">tokens will appear here…</span>`;
+
+      wrap.innerHTML = `
+        <div class="sent-meta">
+          <span class="sent-label">doc_${i + 1}</span>
+          <span class="sent-count">${tokenize(s, !showSW).length} tokens</span>
+        </div>
+        <div class="sent-input-row">
+          <textarea class="sent-input" rows="1"
+            placeholder="${i === 0 ? 'Type your first sentence…' : 'Add another sentence…'}"
+            data-i="${i}"
+          >${s}</textarea>
+          ${sentences.length > 1
+            ? `<button class="sent-rm" data-rm="${i}" title="Remove">×</button>`
+            : ''}
+        </div>
+        <div class="chips" id="chips${i}">${chipHtml}</div>
+      `;
+      list.appendChild(wrap);
+
+      const ta = wrap.querySelector('textarea');
+      autoSize(ta);
+    });
+  }
+
+  function autoSize(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = Math.max(50, ta.scrollHeight) + 'px';
+  }
+
+  function updateChips(i, text) {
+    const box = document.getElementById(`chips${i}`);
+    if (!box) return;
+    const metaCount = document.querySelectorAll('.sent-count')[i];
+    if (metaCount) metaCount.textContent = tokenize(text, !showSW).length + ' tokens';
+    const allToks = tokenize(text, false);
+    if (!allToks.length) {
+      box.innerHTML = `<span class="chips-hint">tokens will appear here…</span>`;
+      return;
+    }
+    box.innerHTML = allToks.map(t => {
+      const isSW = SW.has(t);
+      const cls = isSW ? `chip sw${!showSW ? ' hide' : ''}` : 'chip';
+      return `<span class="${cls}">${t}</span>`;
+    }).join('');
+  }
+
+  function renderVocab() {
+    const vocab = buildVocab(sentences, !showSW);
+    document.getElementById('vocabNum').textContent = vocab.size;
+    const scroll = document.getElementById('vocabScroll');
+    if (!vocab.size) {
+      scroll.innerHTML = '<div class="empty-hint">Start typing to see<br>your vocabulary grow…</div>';
+      return;
+    }
+    scroll.innerHTML = '';
+    vocab.forEach((info, word) => {
+      const el = document.createElement('div');
+      el.className = 'vword';
+      el.innerHTML = `<span class="vword-text">${word}</span><span class="vword-freq">×${info.count}</span>`;
+      scroll.appendChild(el);
+    });
+  }
+
+  /* =====================================================
+     RENDER — Step 2 Matrix
+  ===================================================== */
+  function renderMatrix() {
+    const valid = sentences.filter(s => s.trim());
+    const vocab = buildVocab(valid, !showSW);
+    const keys = [...vocab.keys()];
+
+    document.getElementById('mDocs').textContent = valid.length;
+    document.getElementById('mTerms').textContent = keys.length;
+    document.getElementById('mMode').textContent = useTFIDF ? 'TF-IDF' : 'Count';
+
+    if (!valid.length || !keys.length) {
+      document.getElementById('dtmHead').innerHTML = '';
+      document.getElementById('dtmBody').innerHTML =
+        `<tr><td class="rl" style="min-width:100%;text-align:center;padding:40px;color:var(--text-dim)">
+           Add sentences in Step 1 to populate the matrix
+         </td></tr>`;
+      document.getElementById('mSparse').textContent = '—';
+      return;
+    }
+
+    const vectors = valid.map(s =>
+      useTFIDF ? tfidfVec(s, valid, vocab, !showSW) : bowVec(s, vocab, !showSW)
+    );
+
+    const total = vectors.length * keys.length;
+    const zeros = vectors.reduce((a, v) => a + v.filter(x => x === 0).length, 0);
+    document.getElementById('mSparse').textContent = total ? Math.round(zeros / total * 100) + '%' : '—';
+
+    const maxVal = useTFIDF
+      ? Math.max(...vectors.flat().filter(v => v > 0), 0.001)
+      : 3;
+
+    document.getElementById('dtmHead').innerHTML = `<tr>
+      <th class="rh">doc / term →</th>
+      ${keys.map(w => `<th title="${w}">${w.length > 9 ? w.slice(0, 8) + '…' : w}</th>`).join('')}
+    </tr>`;
+
+    const body = document.getElementById('dtmBody');
+    body.innerHTML = '';
+    valid.forEach((s, i) => {
+      const tr = document.createElement('tr');
+      const label = s.length > 22 ? s.slice(0, 21) + '…' : s;
+      tr.innerHTML = `<td class="rl" title="${s}">doc_${i + 1}: ${label}</td>`;
+      vectors[i].forEach((val, j) => {
+        const td = document.createElement('td');
+        let cls = 'v0';
+        if (val > 0) {
+          if (!useTFIDF) {
+            cls = val === 1 ? 'v1' : val === 2 ? 'v2' : 'v3';
+          } else {
+            const r = val / maxVal;
+            cls = r < 0.33 ? 'v1' : r < 0.66 ? 'v2' : 'v3';
+          }
+        }
+        td.className = cls;
+        td.textContent = val === 0 ? '·' : val;
+        td.dataset.doc = i;
+        td.dataset.term = keys[j];
+        td.dataset.val = val;
+        td.addEventListener('mouseenter', showTip);
+        td.addEventListener('mouseleave', hideTip);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+
+  /* =====================================================
+     RENDER — Step 3
+  ===================================================== */
+  function renderStep3() {
+    const valid = sentences.filter(s => s.trim());
+    const sel = document.getElementById('vecSelect');
+    const prev = sel.value;
+    sel.innerHTML = '';
+    valid.forEach((s, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = `doc_${i + 1}: ${s.slice(0, 52)}${s.length > 52 ? '…' : ''}`;
+      sel.appendChild(o);
+    });
+    if (prev !== '' && valid[+prev]) sel.value = prev;
+    renderVecView();
+    renderInsights();
+  }
+
+  function renderVecView() {
+    const valid = sentences.filter(s => s.trim());
+    const sel = document.getElementById('vecSelect');
+    const list = document.getElementById('vecList');
+    if (!valid.length) { list.innerHTML = '<div class="empty-hint">Add sentences first.</div>'; return; }
+
+    const idx = +sel.value || 0;
+    const vocab = buildVocab(valid, !showSW);
+    const keys = [...vocab.keys()];
+    const vec = useTFIDF
+      ? tfidfVec(valid[idx], valid, vocab, !showSW)
+      : bowVec(valid[idx], vocab, !showSW);
+
+    const maxV = Math.max(...vec, 0.0001);
+    list.innerHTML = '';
+    keys.forEach((w, i) => {
+      const v = vec[i];
+      const pct = (v / maxV) * 100;
+      const row = document.createElement('div');
+      row.className = 'vec-row';
+      row.innerHTML = `
+        <span class="vec-word${v > 0 ? ' nz' : ''}" title="${w}">${w}</span>
+        <div class="vec-bar-bg"><div class="vec-bar-fill" style="width:${pct}%"></div></div>
+        <span class="vec-val">${v}</span>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function renderInsights() {
+    const valid = sentences.filter(s => s.trim());
+    const box = document.getElementById('insightList');
+    if (!valid.length) { box.innerHTML = '<div class="empty-hint">Complete steps 1 &amp; 2 first.</div>'; return; }
+
+    const vocab = buildVocab(valid, !showSW);
+    const keys = [...vocab.keys()];
+    const vecs = valid.map(s => bowVec(s, vocab, !showSW));
+
+    const total = vecs.length * keys.length;
+    const zeros = vecs.reduce((a, v) => a + v.filter(x => x === 0).length, 0);
+    const sparsity = total ? Math.round(zeros / total * 100) : 0;
+
+    const freq = {};
+    valid.forEach(s => tokenize(s, !showSW).forEach(t => freq[t] = (freq[t] || 0) + 1));
+    const top3 = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+    let simHtml = '';
+    if (valid.length >= 2) {
+      const a = vecs[0], b = vecs[1];
+      const dot = a.reduce((s, v, i) => s + v * b[i], 0);
+      const mA = Math.sqrt(a.reduce((s, v) => s + v * v, 0));
+      const mB = Math.sqrt(b.reduce((s, v) => s + v * v, 0));
+      const cos = (mA && mB) ? (dot / (mA * mB)).toFixed(3) : '0.000';
+      simHtml = `<div class="insight">
+        <div class="insight-ttl">Cosine Similarity (doc_1 vs doc_2)</div>
+        <div class="insight-txt">
+          The two vectors have cosine similarity <span class="hl">${cos}</span>.
+          Values near <span class="hl">1.0</span> mean similar word distributions;
+          near <span class="hl">0</span> means orthogonal (no overlap).
+        </div>
+      </div>`;
+    }
+
+    box.innerHTML = `
+      <div class="insight">
+        <div class="insight-ttl">Vocabulary: ${keys.length} tokens across ${valid.length} docs</div>
+        <div class="insight-txt">
+          Each document is encoded as a <span class="hl">${keys.length}-dimensional</span> vector.
+          As your corpus grows, so does this dimension — BoW vectors are inherently high-dimensional.
+        </div>
+      </div>
+      <div class="insight">
+        <div class="insight-ttl">Sparsity: ${sparsity}%</div>
+        <div class="insight-txt">
+          <span class="hl">${sparsity}%</span> of matrix cells are zero.
+          BoW produces <em>sparse vectors</em> — most words don't appear in most documents.
+          This grows as vocabulary scales.
+        </div>
+      </div>
+      <div class="insight">
+        <div class="insight-ttl">Top Terms in Corpus</div>
+        <div class="insight-txt">
+          ${top3.map(([w, c]) => `<span class="hl">"${w}"</span> (×${c})`).join(', ')}.
+          High-frequency terms shared across documents get lower TF-IDF scores —
+          try toggling TF-IDF to compare.
+        </div>
+      </div>
+      ${simHtml}
+      <div class="insight">
+        <div class="insight-ttl">What BoW cannot see</div>
+        <div class="insight-txt">
+          Word <em>order</em> is discarded entirely.
+          <span class="hl">"dog bites man"</span> and <span class="hl">"man bites dog"</span>
+          produce identical BoW vectors. This limitation motivated Word2Vec, GloVe, and Transformer embeddings.
+        </div>
+      </div>
+    `;
+  }
+
+  /* =====================================================
+     TOOLTIP
+  ===================================================== */
+  const tipEl = document.getElementById('tip');
+  function showTip(e) {
+    const td = e.currentTarget;
+    const mode = useTFIDF ? 'TF-IDF' : 'count';
+    tipEl.innerHTML = `
+      <span style="color:#7060a8">doc_${+td.dataset.doc + 1}</span>
+      &nbsp;×&nbsp;
+      <span style="color:#2d1f5e;font-weight:600">"${td.dataset.term}"</span><br>
+      <span style="color:#4a3a7a">${mode}: </span>
+      <strong style="color:#3d2b7a">${td.dataset.val}</strong>
+    `;
+    tipEl.style.display = 'block';
+    const r = td.getBoundingClientRect();
+    tipEl.style.left = (r.left + r.width / 2 - tipEl.offsetWidth / 2) + 'px';
+    tipEl.style.top = (r.top - tipEl.offsetHeight - 10) + 'px';
+  }
+  function hideTip() { tipEl.style.display = 'none'; }
+
+  /* =====================================================
+     NAVIGATION
+  ===================================================== */
+  function goTo(n) {
+    step = n;
+    document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === n));
+    document.querySelectorAll('.sn-item').forEach((el, i) => {
+      el.classList.remove('active', 'done');
+      if (i === n) el.classList.add('active');
+      else if (i < n) el.classList.add('done');
+    });
+    document.getElementById('btnBack').disabled = n === 0;
+    document.getElementById('btnFwd').disabled = n === 2;
+    document.getElementById('btnFwd').textContent = n === 1 ? 'Explore →' : 'Continue →';
+    document.getElementById('progTxt').textContent = `Step ${n + 1} of 3`;
+    if (n === 1) renderMatrix();
+    if (n === 2) renderStep3();
+  }
+
+  document.getElementById('btnBack').addEventListener('click', () => goTo(Math.max(0, step - 1)));
+  document.getElementById('btnFwd').addEventListener('click', () => goTo(Math.min(2, step + 1)));
+  document.querySelectorAll('.sn-item').forEach(el => {
+    el.addEventListener('click', () => goTo(+el.dataset.s));
+  });
+
+  /* =====================================================
+     TOGGLE EVENTS
+  ===================================================== */
+  document.getElementById('swPill').addEventListener('click', () => {
+    showSW = !showSW;
+    document.getElementById('swPill').classList.toggle('on', showSW);
+    renderSentences();
+    renderVocab();
+    if (step === 1) renderMatrix();
+    if (step === 2) renderStep3();
+  });
+
+  document.getElementById('tfidfPill').addEventListener('click', () => {
+    useTFIDF = !useTFIDF;
+    document.getElementById('tfidfPill').classList.toggle('on', useTFIDF);
+    if (step === 1) renderMatrix();
+    if (step === 2) renderStep3();
+  });
+
+  /* =====================================================
+     SENTENCE EVENTS (delegated)
+  ===================================================== */
+  document.getElementById('sentList').addEventListener('input', e => {
+    const ta = e.target.closest('textarea');
+    if (!ta) return;
+    const i = +ta.dataset.i;
+    sentences[i] = ta.value;
+    autoSize(ta);
+    updateChips(i, ta.value);
+    renderVocab();
+    if (step === 1) renderMatrix();
+    if (step === 2) renderStep3();
+  });
+
+  document.getElementById('sentList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-rm]');
+    if (!btn) return;
+    sentences.splice(+btn.dataset.rm, 1);
+    renderSentences();
+    renderVocab();
+    if (step === 1) renderMatrix();
+    if (step === 2) renderStep3();
+  });
+
+  document.getElementById('addBtn').addEventListener('click', () => {
+    sentences.push('');
+    renderSentences();
+    renderVocab();
+    const tas = document.querySelectorAll('.sent-input');
+    tas[tas.length - 1]?.focus();
+  });
+
+  document.getElementById('vecSelect').addEventListener('change', renderVecView);
+
+  /* =====================================================
+     BOOT
+  ===================================================== */
+  goTo(0);
+  renderSentences();
+  renderVocab();
+  </script>
 </body>
 </html>
